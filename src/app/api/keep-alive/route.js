@@ -8,21 +8,19 @@ export async function GET(request) {
   const { searchParams } = new URL(request.url);
   const ping = searchParams.get('t') || Date.now();
 
-  const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL || '';
-  const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || '';
-  const supabase = createClient(supabaseUrl, supabaseAnonKey);
+  const supabase = createClient(
+    process.env.NEXT_PUBLIC_SUPABASE_URL || '',
+    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || ''
+  );
 
-  // Consulta sin caché
-  const { count, error } = await supabase
-    .from('clientes')
-    .select('*', { count: 'exact', head: true });
+  // Ejecuta una consulta real en PostgreSQL sin depender de RLS
+  const { data, error } = await supabase.rpc('ping_keep_alive');
 
   return NextResponse.json(
     {
       ok: !error,
       ping,
-      count: count ?? 0,
-      timestamp: new Date().toISOString(),
+      dbTime: data || null,
       error: error?.message || null
     },
     {
